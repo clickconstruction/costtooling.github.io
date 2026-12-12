@@ -216,6 +216,19 @@ details.more summary .ic { transition:transform .15s; } details.more[open] summa
 /* sign-in screens: room between the last box and its button, and links large enough to tap */
 .auth .card > .in + .hint.err:empty + .btn, .auth .card > .in + .btn { margin-top:12px; }
 .auth .row .lnk, .auth .hint .lnk { font-size:16px; min-height:48px; display:inline-flex; align-items:center; }
+/* Continue with Google on the sign-in screen (#siGoogle, js/cloud.js), drawn as Google asks (developers.google.com/identity/branding-guidelines,
+   read 2026-12-12): the light theme, white with a 1px #747775 line; the "G" at 20px with 12px before it and 10px after; the words in Google Sans
+   Medium 14/20 in #1F1F1F, with at least 12px after them; 40px tall, the rectangular shape. It is as wide as its card, with the "G" and the words
+   in the middle. Google's page gives no look for the other states, so they are Material's: a #303030 layer at 8% under a pointer and 12% when
+   held or reached by keyboard, and 38% ink with a 12% line when switched off. The same button is on the admin page (button.google there). */
+.gbtn { position:relative; display:flex; align-items:center; justify-content:center; gap:10px; width:100%; height:40px; margin:4px 0; padding:0 11px; border:1px solid #747775; border-radius:4px; background:#fff; color:#1f1f1f; font:500 14px/20px 'Google Sans', Roboto, Arial, sans-serif; white-space:nowrap; cursor:pointer; transition:background-color .15s, box-shadow .15s; }
+.gbtn svg { flex:none; width:20px; height:20px; }
+/* Google's button is 40px tall. A finger still gets 48px: the press reaches 4px above and below what is drawn, into the room its margin keeps. */
+.gbtn::after { content:''; position:absolute; inset:-5px -1px; }
+@media (hover:hover) { .gbtn:hover { background:#eee; box-shadow:0 1px 2px rgba(60,64,67,.3), 0 1px 3px 1px rgba(60,64,67,.15); } }
+.gbtn:focus-visible, .gbtn:active { background:#e6e6e6; box-shadow:none; }
+.gbtn:disabled { background:#fff; border-color:rgba(31,31,31,.12); color:rgba(31,31,31,.38); box-shadow:none; cursor:default; }
+.gbtn:disabled svg { opacity:.38; }
 
 /* after the review by customer type (version 20) */
 .tpl { flex-direction:column; overflow:visible; margin:0; padding:0; } .tpl div { width:auto; min-height:56px; }

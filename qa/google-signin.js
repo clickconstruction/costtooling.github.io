@@ -8,25 +8,37 @@ const issues = []; const same = (what, got, want) => { if (JSON.stringify(got) !
 (async () => {
   const browser = await pw[ENGINE].launch();
   const open = async (settings, path) => {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); const page = await ctx.newPage(); const seen = { authorize: null, errors: [] };
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); const page = await ctx.newPage(); const seen = { authorize: null, font: null, errors: [] };
     page.on('pageerror', e => seen.errors.push(e.message));
     await page.route('**/auth/v1/settings', r => settings ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(settings) }) : r.abort());
     await page.route('**/auth/v1/authorize**', r => { seen.authorize = r.request().url(); r.abort(); });
+    // the button's font comes from Google Fonts; the request is stopped here, as offline, so the button is checked with its fallback font
+    await page.route('https://fonts.googleapis.com/**', r => { seen.font = r.request().url(); r.abort(); });
     await page.addInitScript(() => localStorage.setItem('ct-welcomed', '1'));
     await page.goto(APP + (path || '/?s=signin'), { waitUntil: 'networkidle' }); await page.waitForTimeout(700);
     return { page, seen, ctx };
   };
+  // how the button is drawn: Google's "G" in its four colours beside the words, 40px tall, with a press that reaches 48px
+  const drawn = page => page.evaluate(() => { const b = document.getElementById('siGoogle'), r = b.getBoundingClientRect(), cs = getComputedStyle(b), at = dy => b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + dy));
+    return { words: b.innerText.trim(), g: [...b.querySelectorAll('svg path')].map(p => p.getAttribute('fill')).join(' '), tall: r.height, press: at(-4) && at(r.height + 3), fill: cs.backgroundColor, line: cs.borderTopColor, ink: cs.color, type: cs.fontWeight + ' ' + cs.fontSize + '/' + cs.lineHeight, off: b.disabled }; });
   const look = page => page.evaluate(() => ({ screen: App.current(), google: !!document.getElementById('siGoogle'), hint: (document.querySelector('#siGoogle + .hint') || {}).innerText || '', email: !!document.getElementById('siEmail'), err: (document.getElementById('siErr') || {}).innerText || '' }));
 
   // 1. Google off in Supabase, which is how the project is today: the sign-in screen is as it was
   let t = await open({ external: { email: true, google: false }, disable_signup: false });
-  same('Google off', await look(t.page), { screen: 'signin', google: false, hint: '', email: true, err: '' }); await t.ctx.close();
+  same('Google off', await look(t.page), { screen: 'signin', google: false, hint: '', email: true, err: '' }); same('Google off, the button\'s font is not asked for', t.seen.font, null); await t.ctx.close();
   // 2. the settings call fails (offline): no button, no error
   t = await open(null); same('settings unreachable', await look(t.page), { screen: 'signin', google: false, hint: '', email: true, err: '' }); same('settings unreachable, page errors', t.seen.errors, []); await t.ctx.close();
   // 3. Google on, sign-ups open: the button, the words for a new person, and the trip to Google
   t = await open({ external: { email: true, google: true }, disable_signup: false });
   same('Google on, sign-ups open', await look(t.page), { screen: 'signin', google: true, hint: 'New here? This also makes your account.', email: true, err: '' });
+  same('the button is drawn as Google asks', await drawn(t.page), { words: 'Continue with Google', g: '#4285F4 #34A853 #FBBC04 #E94235', tall: 40, press: true, fill: 'rgb(255, 255, 255)', line: 'rgb(116, 119, 117)', ink: 'rgb(31, 31, 31)', type: '500 14px/20px', off: false });
+  same('the button asks for its font, and only its letters', t.seen.font && new URL(t.seen.font).searchParams.get('family') + ' | ' + new URL(t.seen.font).searchParams.get('text'), 'Google Sans:wght@500 | Continue with Google Opening…');
+  same('page errors with the font out of reach', t.seen.errors.slice(), []);
+  // what the button shows once pressed is read in the press itself: Chromium leaves the page when the trip to Google is stopped
+  let opening = null; await t.page.exposeFunction('noteOpening', o => { opening = o; });
+  await t.page.evaluate(() => { const b = document.getElementById('siGoogle'); b.addEventListener('click', () => window.noteOpening({ words: b.innerText.trim(), g: b.querySelectorAll('svg path').length, off: b.disabled })); });
   await t.page.click('#siGoogle'); await t.page.waitForTimeout(900);
+  same('the button keeps its G while Google opens', opening, { words: 'Opening Google…', g: 4, off: true });
   const u = t.seen.authorize ? new URL(t.seen.authorize) : null;
   same('the trip to Google', u && { provider: u.searchParams.get('provider'), back: u.searchParams.get('redirect_to'), pkce: !!u.searchParams.get('code_challenge') }, { provider: 'google', back: BASE + '/?auth=signin', pkce: true });
   await t.page.screenshot({ path: require('path').join(__dirname, 'shots-plain', 'google-signin.png') }).catch(() => {});

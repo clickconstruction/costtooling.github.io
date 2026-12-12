@@ -250,7 +250,7 @@ The app's history runs from Oct 12 to Oct 22, 2026; the landing page, the move t
 
 | Date | Change | Commit |
 | --- | --- | --- |
-| Dec 12 | Continue with Google on the app's sign-in screen is drawn as Google's own button, like the admin page's: white with Google's "G", in Google Sans. Only the look changed. Version 23 | see `git log` |
+| Dec 12 | Continue with Google on the app's sign-in screen is drawn as Google's own button, like the admin page's: white with Google's "G", in Google Sans. Only the look changed. Version 23 | 9df7bd8 |
 | Nov 25 | Coming back with a sign-in code, from Google or an emailed link, now signs in; version 21 wiped the code from the address before Supabase could use it. Found by the first real Google sign-in. The sign-out and deactivate confirmations say what they do. Version 22 | 0da84c7, e744303 |
 | Nov 25 | Privacy and Terms pages at `/privacy/` and `/terms/`, linked from the front page and Help; Google sign-in switched on in Supabase and published in Google Cloud | ea3365e |
 | Nov 25 | Continue with Google on the sign-in screen, shown only when Supabase has the Google provider on; the account button on the job list no longer disappears when the sync status repaints, which it did in versions 19 and 20 because `window.App` is never defined (`App` is a top-level const); Escape no longer closes a sheet under the tour; version 21 | 381166d |

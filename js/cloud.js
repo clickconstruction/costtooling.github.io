@@ -42,6 +42,24 @@ const Cloud = (() => {
     if (!googleOn()) return;
     if (app() && App.current() === 'signin') render('signin'); else if (app()) App.refreshAfterSync();
   }
+  // The button is drawn as Google asks (developers.google.com/identity/branding-guidelines): its rule is .gbtn in css/app.css, and
+  // HANDOFF.md, Google sign-in, has the values. The "G" is the four paths of Google's own sample button, the same as on the admin
+  // page (GOOGLE_G in admin/index.html). Google asks that it is never recoloured, stretched or redrawn.
+  const GOOGLE_G = '<svg viewBox="10 10 20 20" width="20" height="20" aria-hidden="true" focusable="false">'
+    + '<path fill="#4285F4" d="M29.6 20.2273C29.6 19.5182 29.5364 18.8364 29.4182 18.1818H20V22.05H25.3818C25.15 23.3 24.4455 24.3591 23.3864 25.0682V27.5773H26.6182C28.5091 25.8364 29.6 23.2727 29.6 20.2273Z"/>'
+    + '<path fill="#34A853" d="M20 30C22.7 30 24.9636 29.1045 26.6181 27.5773L23.3863 25.0682C22.4909 25.6682 21.3454 26.0227 20 26.0227C17.3954 26.0227 15.1909 24.2636 14.4045 21.9H11.0636V24.4909C12.7091 27.7591 16.0909 30 20 30Z"/>'
+    + '<path fill="#FBBC04" d="M14.4045 21.9C14.2045 21.3 14.0909 20.6591 14.0909 20C14.0909 19.3409 14.2045 18.7 14.4045 18.1V15.5091H11.0636C10.3864 16.8591 10 18.3864 10 20C10 21.6136 10.3864 23.1409 11.0636 24.4909L14.4045 21.9Z"/>'
+    + '<path fill="#E94235" d="M20 13.9773C21.4681 13.9773 22.7863 14.4818 23.8227 15.4727L26.6909 12.6045C24.9591 10.9909 22.6954 10 20 10C16.0909 10 12.7091 12.2409 11.0636 15.5091L14.4045 18.1C15.1909 15.7364 17.3954 13.9773 20 13.9773Z"/></svg>';
+  // Google Sans Medium, for the words on that button and nothing else. It is asked for when the button is first drawn, never when the
+  // app opens, so the app does not wait on it and someone who never signs in never fetches it. Only the letters of "Continue with
+  // Google" and "Opening Google…" come. Offline, or with Google Fonts out of reach, the words are drawn in Roboto or Arial.
+  let googleFontAsked = false;
+  function googleFont() {
+    if (googleFontAsked) return; googleFontAsked = true;
+    const l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Google+Sans:wght@500&display=swap&text=' + encodeURIComponent('Continue with Google Opening…');
+    document.head.appendChild(l);
+  }
   /** Leaves the app for Google and comes back through the front page, like an emailed sign-in link. */
   async function signInGoogle() {
     const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: SITE + '?auth=signin' } });
@@ -214,13 +232,14 @@ const Cloud = (() => {
   const shell = (title, sub, inner) => `<div class="auth"><div class="mark big">CT</div><h2>${esc(title)}</h2>${sub ? `<p class="hint" style="margin:0 0 14px">${sub}</p>` : ''}${inner}</div>`;
   const err = id => `<p class="hint err" id="${id}"></p>`;
   const showErr = (id, m) => { const e = $(id); if (e) e.textContent = m || ''; };
-  const busy = (btn, on, label) => { if (!btn) return; btn.disabled = on; if (label) btn.textContent = label; };
+  const busy = (btn, on, label) => { if (!btn) return; btn.disabled = on; if (label) (btn.querySelector('.gw') || btn).textContent = label; };
 
   function render(s) {
     const body = $('cloudBody_' + s); if (!body) return;
     if (!enabled()) { body.innerHTML = shell('Cloud unavailable', 'Could not load the sign-in library. Check your connection and reload.', `<button class="btn q" onclick="App.go('projects')">Back</button>`); return; }
+    if (s === 'signin' && googleOn()) googleFont();
     if (s === 'signin') body.innerHTML = shell('Sign in to CostTooling', 'Your jobs and photos save to the cloud and follow you to any device.', `
-      ${googleOn() ? `<div class="card"><button class="btn" id="siGoogle" onclick="Cloud.ui.google()">Continue with Google</button><p class="hint">${signupOpen() ? 'New here? This also makes your account.' : 'Works when your company has already added your Google address.'}</p></div><p class="hint" style="text-align:center;margin:0 0 10px">or use your email</p>` : ''}
+      ${googleOn() ? `<div class="card"><button class="gbtn" id="siGoogle" onclick="Cloud.ui.google()">${GOOGLE_G}<span class="gw">Continue with Google</span></button><p class="hint">${signupOpen() ? 'New here? This also makes your account.' : 'Works when your company has already added your Google address.'}</p></div><p class="hint" style="text-align:center;margin:0 0 10px">or use your email</p>` : ''}
       <div class="card"><label>Email</label><input class="in" id="siEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">
       <label>Password</label><input class="in" id="siPwd" type="password" autocomplete="current-password">
       ${err('siErr')}

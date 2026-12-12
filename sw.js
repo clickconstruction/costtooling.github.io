@@ -1,9 +1,9 @@
 /* CostTooling service worker: cache-first for the app's files, network-first for the two pages so updates land.
    The app lives at ./app/ and the landing page at ./ (the site's front page). Both are cached: a home-screen app
    installed before the app moved still opens ./, and the landing page passes it on to ./app/. */
-const VERSION = 'ct-v22';
+const VERSION = 'ct-v23';
 const APP = './app/', FRONT = './';
-const SHELL = [FRONT, APP, './css/app.css?v=22', './js/db.js?v=22', './js/photos.js?v=22', './js/data.js?v=22', './js/cover.js?v=22', './js/ui.js?v=22', './js/cloud.js?v=22', './js/tour.js?v=22', './js/app.js?v=22', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+const SHELL = [FRONT, APP, './css/app.css?v=23', './js/db.js?v=23', './js/photos.js?v=23', './js/data.js?v=23', './js/cover.js?v=23', './js/ui.js?v=23', './js/cloud.js?v=23', './js/tour.js?v=23', './js/app.js?v=23', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
